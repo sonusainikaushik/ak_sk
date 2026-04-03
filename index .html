@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- ============================================================
+       EDIT THIS: Change the browser tab title
+  ============================================================ -->
+  <title>For My Love ❤️</title>
+
+  <!-- Google Fonts: Cormorant Garamond (elegant display) + Lato (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Lato:wght@300;400;700&family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================================
+       COLOUR PALETTE — edit these variables to retheme the whole site
+    ============================================================ */
+    :root {
+      --rose:       #f7a8b8;
+      --deep-rose:  #e0607e;
+      --blush:      #fde8ef;
+      --petal:      #fdf0f5;
+      --wine:       #9b2742;
+      --mauve:      #c87fa0;
+      --cream:      #fffaf9;
+      --text:       #3a1a2e;
+      --text-light: #7a5060;
+      --glass-bg:   rgba(255,255,255,0.35);
+      --glass-bdr:  rgba(255,255,255,0.6);
+    }
+
+    /* ============================================================
+       RESET & BASE
+    ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       FLOATING HEARTS CANVAS (background)
+    ============================================================ */
+    #hearts-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       MUSIC TOGGLE
+    ============================================================ */
+    #music-btn {
+      position: fixed;
+      top: 1.2rem;
+      right: 1.4rem;
+      z-index: 999;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(12px);
+      border-radius: 50%;
+      width: 52px; height: 52px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(224,96,126,0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    #music-btn:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(224,96,126,0.45); }
+
+    /* Animated equaliser bars inside the button */
+    .music-bars {
+      display: flex; align-items: flex-end; gap: 3px; height: 20px;
+    }
+    .music-bars span {
+      display: block;
+      width: 4px;
+      border-radius: 2px;
+      background: var(--deep-rose);
+      transition: background 0.3s;
+    }
+    /* Heights when playing */
+    .music-bars span:nth-child(1) { height: 60%; animation: bar1 0.8s ease-in-out infinite alternate; }
+    .music-bars span:nth-child(2) { height: 100%; animation: bar2 0.6s ease-in-out infinite alternate; }
+    .music-bars span:nth-child(3) { height: 75%; animation: bar3 0.9s ease-in-out infinite alternate; }
+    .music-bars span:nth-child(4) { height: 45%; animation: bar4 0.7s ease-in-out infinite alternate; }
+    /* Paused state — bars frozen short */
+    #music-btn.paused .music-bars span { animation: none; height: 30% !important; background: var(--mauve); }
+
+    @keyframes bar1 { from { height: 25%; } to { height: 85%; } }
+    @keyframes bar2 { from { height: 60%; } to { height: 100%; } }
+    @keyframes bar3 { from { height: 30%; } to { height: 80%; } }
+    @keyframes bar4 { from { height: 50%; } to { height: 20%; } }
+
+    /* Music toast */
+    #music-toast {
+      position: fixed;
+      bottom: 1.8rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      z-index: 999;
+      background: rgba(155,39,66,0.88);
+      color: #fff;
+      font-family: 'Lato', sans-serif;
+      font-size: 0.85rem;
+      padding: 0.6rem 1.4rem;
+      border-radius: 50px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      opacity: 1;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+    }
+    #music-toast.hidden { opacity: 0; }
+
+    /* ============================================================
+       SECTION WRAPPER UTILITY
+    ============================================================ */
+    section {
+      position: relative;
+      z-index: 1;
+      padding: 6rem 1.5rem;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    .section-label {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.15rem;
+      color: var(--mauve);
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 300;
+      color: var(--wine);
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+    }
+    .divider {
+      width: 60px; height: 2px;
+      background: linear-gradient(90deg, var(--rose), var(--deep-rose));
+      border-radius: 2px;
+      margin: 0 auto 3rem;
+    }
+
+    /* ============================================================
+       FADE-IN ON SCROLL
+    ============================================================ */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       1. HERO SECTION
+    ============================================================ */
+    #hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      background: linear-gradient(160deg, #fde8ef 0%, #fdf0f5 40%, #fce4ed 100%);
+      padding: 4rem 1.5rem;
+    }
+    .hero-tag {
+      display: inline-block;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.1rem;
+      color: var(--deep-rose);
+      background: rgba(247,168,184,0.25);
+      border: 1px solid rgba(224,96,126,0.3);
+      border-radius: 50px;
+      padding: 0.35rem 1.2rem;
+      margin-bottom: 2rem;
+      animation: fadeDown 1s ease 0.3s both;
+    }
+    /* ============================================================
+       EDIT: Change her name in the h1 below
+    ============================================================ */
+    #hero h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 10vw, 7rem);
+      font-weight: 300;
+      color: var(--wine);
+      line-height: 1.05;
+      animation: fadeDown 1s ease 0.5s both;
+    }
+    #hero h1 em {
+      font-style: italic;
+      color: var(--deep-rose);
+    }
+    #hero .subtitle {
+      margin-top: 1.5rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      font-weight: 300;
+      color: var(--text-light);
+      font-style: italic;
+      animation: fadeDown 1s ease 0.7s both;
+    }
+    #hero .scroll-hint {
+      margin-top: 3.5rem;
+      display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
+      animation: fadeDown 1s ease 1s both;
+      color: var(--mauve);
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .scroll-arrow {
+      width: 20px; height: 20px;
+      border-right: 2px solid var(--rose);
+      border-bottom: 2px solid var(--rose);
+      transform: rotate(45deg);
+      animation: bounce 1.5s ease infinite;
+    }
+
+    /* ============================================================
+       2. OUR STORY — TIMELINE
+    ============================================================ */
+    #story { background: var(--petal); }
+    #story .container { text-align: center; }
+    .timeline {
+      position: relative;
+      margin: 0 auto;
+      max-width: 680px;
+      text-align: left;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 28px;
+      top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, transparent, var(--rose), var(--deep-rose), var(--rose), transparent);
+    }
+    .tl-item {
+      display: flex;
+      gap: 1.8rem;
+      margin-bottom: 3rem;
+      align-items: flex-start;
+    }
+    .tl-dot {
+      flex-shrink: 0;
+      width: 58px; height: 58px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--rose), var(--deep-rose));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 4px 18px rgba(224,96,126,0.3);
+      position: relative;
+      z-index: 1;
+    }
+    .tl-content {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(14px);
+      border-radius: 18px;
+      padding: 1.4rem 1.6rem;
+      flex: 1;
+      box-shadow: 0 4px 24px rgba(224,96,126,0.1);
+    }
+    .tl-content h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--wine);
+      margin-bottom: 0.4rem;
+    }
+    .tl-content p {
+      font-size: 0.95rem;
+      color: var(--text-light);
+      line-height: 1.7;
+    }
+
+    /* ============================================================
+       3. PHOTO GALLERY
+    ============================================================ */
+    #gallery { background: var(--cream); }
+    #gallery .container { text-align: center; }
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.2rem;
+    }
+    .gallery-item {
+      border-radius: 18px;
+      overflow: hidden;
+      aspect-ratio: 4/5;
+      position: relative;
+      box-shadow: 0 6px 24px rgba(155,39,66,0.12);
+      cursor: pointer;
+    }
+    /* ============================================================
+       EDIT: Replace the background-image URLs with your photo paths
+       e.g. background-image: url('photo1.jpg');
+    ============================================================ */
+    .gallery-item img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.5s ease;
+      display: block;
+    }
+    .gallery-item:hover img { transform: scale(1.08); }
+    .gallery-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(155,39,66,0.55) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      display: flex; align-items: flex-end;
+      padding: 1rem;
+    }
+    .gallery-item:hover .gallery-overlay { opacity: 1; }
+    .gallery-overlay span {
+      font-family: 'Dancing Script', cursive;
+      color: #fff;
+      font-size: 1.2rem;
+    }
+    /* Placeholder gradient tiles (shown when no real photos) */
+    .gallery-placeholder {
+      width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3rem;
+    }
+    .p1 { background: linear-gradient(135deg, #fbc2d3, #f7a8b8); }
+    .p2 { background: linear-gradient(135deg, #f9ccd3, #f48fb1); }
+    .p3 { background: linear-gradient(135deg, #fddde6, #f06292); }
+    .p4 { background: linear-gradient(135deg, #ffccbc, #f48fb1); }
+    .p5 { background: linear-gradient(135deg, #fce4ec, #e91e8c55); }
+    .p6 { background: linear-gradient(135deg, #f8bbd0, #ad1457); }
+
+    /* ============================================================
+       4. WHAT I LOVE ABOUT YOU
+    ============================================================ */
+    #love { background: linear-gradient(160deg, #fde8ef 0%, #fdf0f5 100%); }
+    #love .container { text-align: center; }
+    .love-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.2rem;
+    }
+    .love-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(16px);
+      border-radius: 22px;
+      padding: 2rem 1.4rem;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(224,96,126,0.1);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .love-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 12px 36px rgba(224,96,126,0.2);
+    }
+    .love-card .icon { font-size: 2.2rem; margin-bottom: 0.8rem; }
+    .love-card h4 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--wine);
+      margin-bottom: 0.5rem;
+    }
+    .love-card p { font-size: 0.88rem; color: var(--text-light); line-height: 1.6; }
+
+    /* ============================================================
+       5. THANK YOU
+    ============================================================ */
+    #thankyou { background: var(--petal); }
+    #thankyou .container { text-align: center; max-width: 700px; }
+    .thankyou-box {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(16px);
+      border-radius: 28px;
+      padding: 3rem 2.5rem;
+      box-shadow: 0 8px 40px rgba(224,96,126,0.15);
+    }
+    .thankyou-box p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+      font-weight: 300;
+      color: var(--text);
+      line-height: 1.9;
+      font-style: italic;
+    }
+
+    /* ============================================================
+       6. PROMISES
+    ============================================================ */
+    #promises { background: var(--cream); }
+    #promises .container { text-align: center; }
+    .promises-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.2rem;
+    }
+    .promise-card {
+      background: linear-gradient(135deg, rgba(247,168,184,0.3), rgba(255,255,255,0.5));
+      border: 1px solid rgba(224,96,126,0.25);
+      border-radius: 22px;
+      padding: 2rem 1.5rem;
+      text-align: center;
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .promise-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(224,96,126,0.07), transparent);
+      opacity: 0;
+      transition: opacity 0.35s;
+    }
+    .promise-card:hover { transform: translateY(-5px); box-shadow: 0 10px 32px rgba(224,96,126,0.18); }
+    .promise-card:hover::before { opacity: 1; }
+    .promise-card .num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.5rem;
+      color: var(--rose);
+      font-weight: 300;
+      line-height: 1;
+      margin-bottom: 0.6rem;
+    }
+    .promise-card h4 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--wine);
+      margin-bottom: 0.4rem;
+    }
+    .promise-card p { font-size: 0.87rem; color: var(--text-light); line-height: 1.6; }
+
+    /* ============================================================
+       7. SURPRISE SECTION
+    ============================================================ */
+    #surprise { background: linear-gradient(160deg, #fde8ef 0%, #fce4ed 100%); text-align: center; }
+    .surprise-btn {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      margin-top: 1rem;
+      padding: 1rem 2.4rem;
+      background: linear-gradient(135deg, var(--deep-rose), var(--wine));
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 28px rgba(224,96,126,0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.02em;
+    }
+    .surprise-btn:hover { transform: scale(1.04); box-shadow: 0 10px 36px rgba(224,96,126,0.55); }
+    #surprise-message {
+      display: none;
+      margin-top: 2.5rem;
+      max-width: 600px;
+      margin-left: auto; margin-right: auto;
+      animation: popIn 0.6s cubic-bezier(0.175,0.885,0.32,1.275) both;
+    }
+    #surprise-message.show { display: block; }
+    .surprise-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-bdr);
+      backdrop-filter: blur(18px);
+      border-radius: 28px;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 8px 40px rgba(224,96,126,0.2);
+    }
+    .surprise-card .big-heart { font-size: 3rem; animation: heartbeat 1.2s ease infinite; }
+    /* ============================================================
+       EDIT: Change the surprise message text below (in the HTML)
+    ============================================================ */
+    .surprise-card p {
+      margin-top: 1rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+      color: var(--wine);
+      font-style: italic;
+      line-height: 1.8;
+      font-weight: 300;
+    }
+
+    /* ============================================================
+       8. CLOSING SECTION
+    ============================================================ */
+    #closing {
+      background: linear-gradient(160deg, #3a1a2e 0%, #9b2742 100%);
+      text-align: center;
+      padding: 8rem 1.5rem;
+    }
+    #closing .closing-line {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 6vw, 4.5rem);
+      font-weight: 300;
+      color: #fff;
+      line-height: 1.2;
+      margin-bottom: 1.5rem;
+    }
+    #closing .closing-line em { font-style: italic; color: var(--rose); }
+    #closing .closing-sub {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(1rem, 2.5vw, 1.4rem);
+      color: rgba(255,255,255,0.65);
+    }
+
+    /* ============================================================
+       CONFETTI CANVAS
+    ============================================================ */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9998;
+      display: none;
+    }
+
+    /* ============================================================
+       KEYFRAME ANIMATIONS
+    ============================================================ */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes bounce {
+      0%,100% { transform: rotate(45deg) translateY(0); }
+      50%      { transform: rotate(45deg) translateY(6px); }
+    }
+    @keyframes heartbeat {
+      0%,100% { transform: scale(1); }
+      50%     { transform: scale(1.18); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.7); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* ============================================================
+       RESPONSIVE TWEAKS
+    ============================================================ */
+    @media (max-width: 600px) {
+      .timeline::before { left: 22px; }
+      .tl-dot { width: 46px; height: 46px; font-size: 1.2rem; }
+      .thankyou-box { padding: 2rem 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Floating hearts background -->
+<canvas id="hearts-canvas"></canvas>
+<!-- Confetti canvas (shown on surprise click) -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ============================================================
+     MUSIC TOGGLE BUTTON
+     To add music: place an audio file next to index.html and set the src below.
+     e.g. src="love-song.mp3"
+============================================================ -->
+<!-- Music toggle button with animated bars -->
+<button id="music-btn" title="Toggle music" aria-label="Toggle music">
+  <span class="music-bars">
+    <span></span><span></span><span></span><span></span>
+  </span>
+</button>
+
+<!--
+  ============================================================
+  MUSIC SOURCE
+  Currently using a royalty-free romantic piano piece.
+  To swap: replace the src URL with your own mp3 path or URL.
+  e.g. <source src="love-song.mp3" type="audio/mpeg" />
+  ============================================================
+-->
+<audio id="bg-music" loop preload="auto">
+  <source src="a.mp3" type="audio/mpeg" />
+</audio>
+
+<!-- "Music starts on tap" toast — shown briefly on first visit -->
+<div id="music-toast">🎵 Tap top right to feel the music</div>
+
+<!-- ============================================================
+     1. HERO SECTION
+============================================================ -->
+<section id="hero">
+  <span class="hero-tag">✦ AK ✦</span>
+
+  <!-- EDIT: Replace "Her Name" with her actual name -->
+  <h1>For <em>My Sonu </em> ❤️</h1>
+
+  <!-- EDIT: Change the subtitle if you like -->
+  <p class="subtitle">From friends to something beautiful</p>
+
+  <div class="scroll-hint">
+    <span>scroll down</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     2. OUR STORY — TIMELINE
+     EDIT: Change dates, headings, and descriptions in each .tl-item
+============================================================ -->
+<section id="story">
+  <div class="container">
+    <span class="section-label reveal">Our Journey</span>
+    <h2 class="section-title reveal">The Story of Us</h2>
+    <div class="divider reveal"></div>
+
+    <div class="timeline">
+
+      <!-- Timeline Step 1 -->
+      <div class="tl-item reveal">
+        <div class="tl-dot">🌸</div>
+        <div class="tl-content">
+          <!-- EDIT -->
+          <h3>When We First Met</h3>
+          <p>It started with a simple msg "hlo sir anjali this side". I had no idea that this one moment would change everything for me.</p>
+        </div>
+      </div>
+
+      <!-- Timeline Step 2 -->
+      <div class="tl-item reveal">
+        <div class="tl-dot">🌙</div>
+        <div class="tl-content">
+          <!-- EDIT -->
+          <h3>Becoming Close</h3>
+          <p>Late nights, long rides, and laughter that felt like home. You became my favourite person slowly, then all at once.</p>
+        </div>
+      </div>
+
+      <!-- Timeline Step 3 -->
+      <div class="tl-item reveal">
+        <div class="tl-dot">✨</div>
+        <div class="tl-content">
+          <!-- EDIT -->
+          <h3>The Memories We Made</h3>
+          <p>Every shared secret, every chugli and  joke, every time you made the ordinary feel extraordinary.</p>
+        </div>
+      </div>
+
+      <!-- Timeline Step 4 -->
+      <div class="tl-item reveal">
+        <div class="tl-dot">💛</div>
+        <div class="tl-content">
+          <!-- EDIT -->
+          <h3>When I Realised I Love You</h3>
+          <p>There was no single moment — sch batau toh pta nhi exactly kbb.</p>
+        </div>
+      </div>
+
+      <!-- Timeline Step 5 -->
+      <div class="tl-item reveal">
+        <div class="tl-dot">💍</div>
+        <div class="tl-content">
+          <!-- EDIT -->
+          <h3>The Proposal Moment</h3>
+          <p>akho m nind , raat 1:28 bje , sonu surprised me with a dhapp</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     3. PHOTO GALLERY
+     EDIT: Replace the placeholder divs with <img> tags pointing to your photos.
+     Example:
+       <img src="photo1.jpg" alt="A beautiful memory" />
+     The caption inside .gallery-overlay is also editable.
+============================================================ -->
+<section id="gallery">
+  <div class="container">
+    <span class="section-label reveal">Captured Moments</span>
+    <h2 class="section-title reveal">Our Gallery</h2>
+    <div class="divider reveal"></div>
+
+    <div class="gallery-grid">
+
+      <!-- PHOTO 1: Replace div.gallery-placeholder with <img src="your-photo.jpg" alt="..."> -->
+      <div class="gallery-item reveal">
+        <img src="photo1.jpg" alt="Our memory" />
+        <div class="gallery-overlay"><span>OMPHOO</span></div>
+      </div>
+
+      <!-- PHOTO 2 -->
+      <div class="gallery-item reveal">
+        <img src="photo2.jpg" alt="Our memory" />
+        <div class="gallery-overlay"><span>A beautiful memory</span></div>
+      </div>
+
+      <!-- PHOTO 3 -->
+      <div class="gallery-item reveal">
+        <img src="photo3.jpg" alt="Our memory" />
+        <div class="gallery-overlay"><span>Us, together</span></div>
+      </div>
+
+      <!-- PHOTO 4 -->
+      <div class="gallery-item reveal">
+        <img src="photo4.jpg" alt="Our memory" />
+        <div class="gallery-overlay"><span>Selfi Queen</span></div>
+      </div>
+
+      <!-- PHOTO 5 -->
+      <div class="gallery-item reveal">
+        <img src="photo5.jpg" alt="Our memory" />
+        <div class="gallery-overlay"><span>Pure joy</span></div>
+      </div>
+
+      <!-- PHOTO 6 -->
+      <div class="gallery-item reveal">
+        <img src="photo6.jpg" alt="Our memory" />
+        <div class="gallery-overlay"><span>My favourite</span></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     4. WHAT I LOVE ABOUT YOU
+     EDIT: Change icons, headings, and descriptions in each .love-card
+============================================================ -->
+<section id="love">
+  <div class="container">
+    <span class="section-label reveal">From my heart</span>
+    <h2 class="section-title reveal">What I Love About You</h2>
+    <div class="divider reveal"></div>
+
+    <div class="love-grid">
+
+      <div class="love-card reveal">
+        <div class="icon">😊</div>
+        <!-- EDIT -->
+        <h4>Your Smile</h4>
+        <p>The way you look back and smile in your dp</p>
+      </div>
+
+      <div class="love-card reveal">
+        <div class="icon">💞</div>
+        <!-- EDIT -->
+        <h4>Your chatar patarr</h4>
+        <p>"ary yrr ......"</p>
+      </div>
+
+      <div class="love-card reveal">
+        <div class="icon">🧠</div>
+        <!-- EDIT -->
+        <h4>Your Good Vibes</h4>
+        <p>the way you go for "dhakke khane"</p>
+      </div>
+
+      <div class="love-card reveal">
+        <div class="icon">🎶</div>
+        <!-- EDIT -->
+        <h4>Your Sanskaar</h4>
+        <p>"jind ki hu , bhott marungi"</p>
+      </div>
+
+      <div class="love-card reveal">
+        <div class="icon">🌿</div>
+        <!-- EDIT -->
+        <h4>Your Patience</h4>
+        <p>You understand me even when I struggle to understand myself. That means more than I can say.</p>
+      </div>
+
+      <div class="love-card reveal">
+        <div class="icon">🌟</div>
+        <!-- EDIT -->
+        <h4>All of You</h4>
+        <p>"samajhdaar hote hue bhi nasamajh banna aur bolna...."</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     5. THANK YOU SECTION
+     EDIT: Change the paragraph text below
+============================================================ -->
+<section id="thankyou">
+  <div class="container reveal">
+    <span class="section-label">With all my heart</span>
+    <h2 class="section-title">Thank You</h2>
+    <div class="divider"></div>
+    <div class="thankyou-box">
+      <!-- EDIT: Write your heartfelt thank you message here -->
+      <p>
+        Thank you for saying yes ("ofcourse I love uhh bekwoof"). Thank you for letting me be the one who gets to be yours.
+        I know that trust is not a small thing, and I want you to know that I will spend every day
+        making sure you never regret it. You have given me something I didn't know I was missing —
+        a love that feels like coming home.Thanx for understanding me MOTI  ❤️
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     6. PROMISES SECTION
+     EDIT: Change promise headings and descriptions
+============================================================ -->
+<section id="promises">
+  <div class="container">
+    <span class="section-label reveal">My word to you</span>
+    <h2 class="section-title reveal">My Promises</h2>
+    <div class="divider reveal"></div>
+
+    <div class="promises-grid">
+
+      <div class="promise-card reveal">
+        <div class="num">01</div>
+        <!-- EDIT -->
+        <h4>Kuch promise nhi hai , bhaad m pdd</h4>
+        <p>kuch nhi hai Moti</p>
+      </div>
+
+      <div class="promise-card reveal">
+        <div class="num">02</div>
+        <!-- EDIT -->
+        <h4>ary kuch promise nhi krr rha</h4>
+        <p>kya pdh rhi hai </p>
+      </div>
+
+      <div class="promise-card reveal">
+        <div class="num">03</div>
+        <!-- EDIT -->
+        <h4>bartan bhi nhi dhounga </h4>
+        <p>apna kaam khudh karna</p>
+      </div>
+
+      <div class="promise-card reveal">
+        <div class="num">04</div>
+        <!-- EDIT -->
+        <h4>long rides on my bike</h4>
+        <p>bike trips prr jaunga kisi sundri ka sath toh app ko bhi photo bhj dunga.. heheheh... </p>
+      </div>
+
+      <div class="promise-card reveal">
+        <div class="num">05</div>
+        <!-- EDIT -->
+        <h4>bss etna he hai </h4>
+        <p>btane ko bhott kuch hai abhi.... fir kabhi</p>
+      </div>
+
+      <div class="promise-card reveal">
+        <div class="num">06</div>
+        <!-- EDIT -->
+        <h4>Moti ko khush rakhunga</h4>
+        <p>belt sai jyada nhi marunga ....hehehe...</p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     7. SURPRISE SECTION
+============================================================ -->
+<section id="surprise">
+  <div class="container reveal">
+    <span class="section-label">A little something</span>
+    <h2 class="section-title">One More Thing...</h2>
+    <div class="divider"></div>
+    <p style="color:var(--text-light); margin-bottom:1.5rem; font-size:0.95rem;">Go on. Press it. 🌸</p>
+
+    <button class="surprise-btn" id="surprise-btn">
+      Click for a Surprise ❤️
+    </button>
+
+    <div id="surprise-message">
+      <div class="surprise-card">
+        <div class="big-heart">💝</div>
+        <!-- EDIT: Write your hidden romantic surprise message here -->
+        <p>
+          You are the plot twist I never saw coming and the happy ending I always hoped for.
+          Thank you for being real, for being you, for being mine. I love you — more than
+          any words on any page could ever say. This is just the beginning. ❤️
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     8. CLOSING SECTION
+     EDIT: Change the closing line if you wish
+============================================================ -->
+<section id="closing">
+  <div class="container reveal">
+    <p class="closing-line">This is just the <em>beginning</em> of us ❤️</p>
+    <!-- EDIT: Change the sign-off name -->
+    <p class="closing-sub">— With all my love, always</p>
+  </div>
+</section>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+============================================================ -->
+<script>
+  /* ── Scroll Reveal ─────────────────────────────────────────── */
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => observer.observe(el));
+
+  /* ── Floating Hearts Canvas ────────────────────────────────── */
+  const canvas = document.getElementById('hearts-canvas');
+  const ctx = canvas.getContext('2d');
+  let hearts = [];
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function Heart() {
+    this.reset();
+  }
+  Heart.prototype.reset = function () {
+    this.x = Math.random() * canvas.width;
+    this.y = canvas.height + 30;
+    this.size = Math.random() * 16 + 8;
+    this.speed = Math.random() * 0.8 + 0.3;
+    this.opacity = Math.random() * 0.35 + 0.1;
+    this.sway = (Math.random() - 0.5) * 0.6;
+    this.angle = 0;
+  };
+  Heart.prototype.draw = function () {
+    ctx.save();
+    ctx.globalAlpha = this.opacity;
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.font = `${this.size}px serif`;
+    ctx.fillText('❤', 0, 0);
+    ctx.restore();
+  };
+  Heart.prototype.update = function () {
+    this.y -= this.speed;
+    this.x += this.sway;
+    this.angle += 0.01;
+    if (this.y < -30) this.reset();
+  };
+
+  for (let i = 0; i < 28; i++) {
+    const h = new Heart();
+    h.y = Math.random() * canvas.height; // scatter on load
+    hearts.push(h);
+  }
+
+  function animateHearts() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hearts.forEach(h => { h.update(); h.draw(); });
+    requestAnimationFrame(animateHearts);
+  }
+  animateHearts();
+
+  /* ── Music: Auto-play on first user interaction ─────────────
+     Browsers block autoplay until the user interacts.
+     We listen for the very first touch/click anywhere on the page
+     and start music immediately — feels instant to the visitor.
+  ──────────────────────────────────────────────────────────── */
+  const musicBtn  = document.getElementById('music-btn');
+  const bgMusic   = document.getElementById('bg-music');
+  const toast     = document.getElementById('music-toast');
+  let musicStarted = false;
+  let musicMuted   = false;
+
+  bgMusic.volume = 0.55; // comfortable background volume
+
+  function startMusic() {
+    if (musicStarted) return;
+    musicStarted = true;
+
+    bgMusic.play().then(() => {
+      musicBtn.classList.remove('paused');
+      // Hide toast after music starts
+      toast.classList.add('hidden');
+      setTimeout(() => toast.style.display = 'none', 900);
+    }).catch(() => {
+      // If still blocked, show the toast a bit longer
+    });
+
+    // Remove listeners after first interaction
+    document.removeEventListener('click',     startMusic);
+    document.removeEventListener('touchstart', startMusic);
+    document.removeEventListener('keydown',   startMusic);
+    document.removeEventListener('scroll',    startMusic);
+  }
+
+  // Listen for ANY first interaction
+  document.addEventListener('click',     startMusic, { once: true });
+  document.addEventListener('touchstart', startMusic, { once: true });
+  document.addEventListener('keydown',   startMusic, { once: true });
+  document.addEventListener('scroll',    startMusic, { once: true });
+
+  // Hide toast after 5 seconds even if no interaction
+  setTimeout(() => {
+    if (!musicStarted) {
+      toast.classList.add('hidden');
+      setTimeout(() => toast.style.display = 'none', 900);
+    }
+  }, 5000);
+
+  // Music button: mute / unmute toggle
+  musicBtn.addEventListener('click', (e) => {
+    e.stopPropagation(); // don't double-trigger startMusic
+
+    if (!musicStarted) {
+      startMusic();
+      return;
+    }
+
+    if (musicMuted) {
+      bgMusic.muted = false;
+      musicBtn.classList.remove('paused');
+      musicMuted = false;
+    } else {
+      bgMusic.muted = true;
+      musicBtn.classList.add('paused');
+      musicMuted = true;
+    }
+  });
+
+  // Start button in paused visual state until music plays
+  musicBtn.classList.add('paused');
+
+  /* ── Surprise Button + Confetti ────────────────────────────── */
+  const surpriseBtn = document.getElementById('surprise-btn');
+  const surpriseMsg = document.getElementById('surprise-message');
+  const confettiCanvas = document.getElementById('confetti-canvas');
+  const cc = confettiCanvas.getContext('2d');
+  let confettis = [];
+  let confettiActive = false;
+
+  surpriseBtn.addEventListener('click', () => {
+    surpriseMsg.classList.add('show');
+    surpriseBtn.disabled = true;
+    surpriseBtn.style.opacity = '0.6';
+    launchConfetti();
+  });
+
+  function launchConfetti() {
+    confettiCanvas.style.display = 'block';
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+    confettis = [];
+    confettiActive = true;
+
+    const colors = ['#f7a8b8','#e0607e','#c87fa0','#fddde6','#9b2742','#fbc2d3'];
+    const shapes = ['❤', '✨', '🌸', '·'];
+
+    for (let i = 0; i < 100; i++) {
+      confettis.push({
+        x: Math.random() * confettiCanvas.width,
+        y: Math.random() * confettiCanvas.height - confettiCanvas.height,
+        r: Math.random() * 12 + 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        shape: shapes[Math.floor(Math.random() * shapes.length)],
+        speed: Math.random() * 3 + 1.5,
+        sway: (Math.random() - 0.5) * 2,
+        opacity: Math.random() * 0.7 + 0.3,
+        angle: Math.random() * 360,
+        spin: (Math.random() - 0.5) * 4
+      });
+    }
+    animateConfetti();
+    setTimeout(() => { confettiActive = false; }, 4000);
+  }
+
+  function animateConfetti() {
+    cc.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettis.forEach(p => {
+      cc.save();
+      cc.globalAlpha = p.opacity;
+      cc.translate(p.x, p.y);
+      cc.rotate(p.angle * Math.PI / 180);
+      cc.font = `${p.r}px serif`;
+      cc.fillStyle = p.color;
+      cc.fillText(p.shape, 0, 0);
+      cc.restore();
+
+      p.y += p.speed;
+      p.x += p.sway;
+      p.angle += p.spin;
+      p.opacity -= 0.004;
+      if (p.y > confettiCanvas.height) p.y = -20;
+    });
+
+    if (confettiActive || confettis.some(p => p.opacity > 0)) {
+      requestAnimationFrame(animateConfetti);
+    } else {
+      confettiCanvas.style.display = 'none';
+    }
+  }
+</script>
+
+</body>
+</html>
